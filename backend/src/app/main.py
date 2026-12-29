@@ -15,7 +15,8 @@ from app.services import simulation
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    if not db.campaigns.list():
+    sample = db.campaigns.find(simulation.DEMO_ID)
+    if settings.demo_mode and not (sample and sample.get("org_id")):
         simulation.reset()
     yield
 
@@ -26,7 +27,7 @@ def _error(status: int, code: str, message: str) -> JSONResponse:
 
 def create_app() -> FastAPI:
     app = FastAPI(title="SkillProof API", version="0.1.0", lifespan=lifespan)
-    app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin], allow_methods=["*"], allow_headers=["Authorization", "Content-Type"])
+    app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin], allow_credentials=True, allow_methods=["*"], allow_headers=["Content-Type"])
 
     @app.exception_handler(AppError)
     async def app_error(_: Request, error: AppError):

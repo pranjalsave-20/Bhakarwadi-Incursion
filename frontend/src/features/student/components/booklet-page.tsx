@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { CodeGrid } from "@/components/shared/booklet";
 import { ErrorNote, Loading } from "@/components/ui/state";
-import { call, open } from "@/lib/api-client";
+import { call } from "@/lib/api-client";
 import { useLoad } from "@/lib/use-load";
 import { useLanguage } from "@/providers/language";
 import type { OwnBooklet, TaskInfo } from "@/types/api";
@@ -13,7 +13,7 @@ export function StudentBooklet({ id }: { id: string }) {
   const { t, lang } = useLanguage();
   const path = `/student/booklets/${id}`;
   const { data, error, reload, setData } = useLoad(
-    async () => { const [b, task] = await Promise.all([call<OwnBooklet>("student", path), open<TaskInfo>("/task")]); return { b, task }; }, id,
+    async () => { const [b, task] = await Promise.all([call<OwnBooklet>(path), call<TaskInfo>("/task")]); return { b, task }; }, id,
   );
   if (!data) return <div className="page">{error ? <><ErrorNote message={error} retry={reload} /><Link href="/student">{t("back")}</Link></> : <Loading rows={8} />}</div>;
   const { b, task } = data;
@@ -29,7 +29,7 @@ export function StudentBooklet({ id }: { id: string }) {
           <p className="facts">{b.campaign.title}. {b.campaign.minutes} {t("minutes")}.</p>
           <ul className="plain"><li>{t("ready_1")}</li><li>{t("ready_2")}</li><li>{t("ready_3")}</li><li>{t(b.campaign.ai_allowed ? "ai_yes" : "ai_no")}</li></ul>
           <ErrorNote message={error} />
-          <button className="btn solid big" onClick={async () => update(await call("student", `${path}/start`, "POST"))}>{t("start")}</button>
+          <button className="btn solid big" onClick={async () => update(await call(`${path}/start`, "POST"))}>{t("start")}</button>
         </div>
       </div>
     </div>

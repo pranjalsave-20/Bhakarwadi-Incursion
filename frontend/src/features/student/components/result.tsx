@@ -14,10 +14,10 @@ export function Result({ b, update, reload }: { b: OwnBooklet; update: (b: OwnBo
   const [error, setError] = useState("");
   const [reply, setReply] = useState("");
   const answer = async (value: string) => {
-    try { update(await call("student", `/student/booklets/${b.id}/disclosure`, "POST", { answer: value })); } catch (e) { setError((e as Error).message); }
+    try { update(await call(`/student/booklets/${b.id}/disclosure`, "POST", { answer: value })); } catch (e) { setError((e as Error).message); }
   };
   const respond = async () => {
-    try { await call("student", `/student/cases/${b.case!.id}/reply`, "POST", { text: reply }); reload(); } catch (e) { setError((e as Error).message); }
+    try { await call(`/student/cases/${b.case!.id}/reply`, "POST", { text: reply }); reload(); } catch (e) { setError((e as Error).message); }
   };
   const d = b.disclosure;
   return (

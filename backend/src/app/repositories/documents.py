@@ -37,9 +37,13 @@ class Documents:
             )
         return body
 
-    def clear(self) -> None:
+    def delete(self, id: str) -> None:
         with lock:
-            recruitment.execute(f"DELETE FROM {self.table}")
+            recruitment.execute(f"DELETE FROM {self.table} WHERE id=?", (id,))
+
+    def delete_children(self, parent: str) -> None:
+        with lock:
+            recruitment.execute(f"DELETE FROM {self.table} WHERE parent=?", (parent,))
 
 
 campaigns = Documents("campaigns", "Paper")

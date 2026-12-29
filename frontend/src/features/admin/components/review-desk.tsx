@@ -3,19 +3,21 @@ import { useState } from "react";
 import { ErrorNote, Loading } from "@/components/ui/state";
 import { call } from "@/lib/api-client";
 import { useLoad } from "@/lib/use-load";
+import { useSession } from "@/providers/session";
 import type { AdminView, CaseView, Fairness } from "@/types/api";
 
-type Row = { id: string; title: string; status: string };
+type Row = { id: string; title: string; company: string; status: string };
 
 export function ReviewDesk() {
-  const papers = useLoad(() => call<Row[]>("admin", "/admin/papers"), "papers");
+  const papers = useLoad(() => call<Row[]>("/admin/papers"), "papers");
+  const { me } = useSession();
   const [chosen, setChosen] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const id = chosen || papers.data?.[0]?.id || "";
   const reset = async () => {
     setBusy(true); setError("");
-    try { await call("admin", "/admin/reset", "POST"); setChosen(""); sessionStorage.removeItem("skillproof.student"); await papers.reload(); } catch (e) { setError((e as Error).message); }
+    try { await call("/admin/reset", "POST"); setChosen(""); await papers.reload(); } catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
   return (
@@ -23,8 +25,8 @@ export function ReviewDesk() {
       <div className="page-head">
         <h1>Review desk</h1>
         <div className="head-tools">
-          {papers.data && papers.data.length > 1 && <select aria-label="Paper" value={id} onChange={(e) => setChosen(e.target.value)}>{papers.data.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}</select>}
-          <button className="btn" onClick={reset} disabled={busy}>{busy ? "Resetting" : "Reset the demo"}</button>
+          {papers.data && papers.data.length > 1 && <select aria-label="Paper" value={id} onChange={(e) => setChosen(e.target.value)}>{papers.data.map((p) => <option key={p.id} value={p.id}>{p.title}, {p.company}</option>)}</select>}
+          {me.demo && <button className="btn" onClick={reset} disabled={busy}>{busy ? "Resetting" : "Reset sample data"}</button>}
         </div>
       </div>
       <ErrorNote message={error || papers.error} retry={papers.reload} />
@@ -34,7 +36,7 @@ export function ReviewDesk() {
 }
 
 function Desk({ id }: { id: string }) {
-  const { data, error, reload } = useLoad(() => call<AdminView>("admin", `/admin/papers/${id}`), id);
+  const { data, error, reload } = useLoad(() => call<AdminView>(`/admin/papers/${id}`), id);
   if (!data) return error ? <ErrorNote message={error} retry={reload} /> : <Loading rows={8} />;
   return (
     <div className="review">
@@ -59,7 +61,7 @@ function Case({ c, reload }: { c: CaseView; reload: () => void }) {
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
   const post = async (to: string, body?: unknown) => {
-    try { await call("admin", `/admin/cases/${c.id}/${to}`, "POST", body); reload(); } catch (e) { setError((e as Error).message); }
+    try { await call(`/admin/cases/${c.id}/${to}`, "POST", body); reload(); } catch (e) { setError((e as Error).message); }
   };
   return (
     <article className="sheet case">
@@ -87,7 +89,7 @@ function NameSwap({ id, report, reload }: { id: string; report: Fairness | null;
   const [error, setError] = useState("");
   const run = async () => {
     setBusy(true); setError("");
-    try { await call("admin", `/admin/papers/${id}/fairness`, "POST"); reload(); } catch (e) { setError((e as Error).message); }
+    try { await call(`/admin/papers/${id}/fairness`, "POST"); reload(); } catch (e) { setError((e as Error).message); }
     setBusy(false);
   };
   return (

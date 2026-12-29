@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from "react";
 import { MESSAGES, type Lang, type MessageKey } from "@/lib/messages";
 
 const KEY = "skillproof.lang", EVENT = "skillproof-lang";
@@ -10,7 +10,6 @@ const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void; t: (k: Messa
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const lang = useSyncExternalStore(subscribe, read, () => "en" as Lang);
-  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = (l: Lang) => { localStorage.setItem(KEY, l); window.dispatchEvent(new Event(EVENT)); };
   return <Ctx.Provider value={{ lang, setLang, t: (k) => MESSAGES[lang][k] }}>{children}</Ctx.Provider>;
 }

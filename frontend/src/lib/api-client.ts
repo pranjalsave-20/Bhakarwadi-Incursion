@@ -1,4 +1,4 @@
-import type { Role } from "@/types/api";
+import { switchTo } from "./session";
 
 export const API = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000") + "/api/v1";
 
@@ -6,21 +6,13 @@ export class ApiError extends Error {
   constructor(message: string, public status: number, public body?: unknown) { super(message); }
 }
 
-const key = (role: Role) => `skillproof.${role}`;
-
-/** Demo sign-in. For a student, `seat` takes over a synthetic candidate. */
-export async function enter(role: Role, seat?: { campaign_id: string; alias: string }) {
-  const res = await send("/enter", { method: "POST", body: JSON.stringify({ role, ...seat }) });
-  sessionStorage.setItem(key(role), res.token);
-}
-export const signedIn = (role: Role) => !!sessionStorage.getItem(key(role));
-export const leave = (role: Role) => sessionStorage.removeItem(key(role));
-
-async function raw(path: string, init: RequestInit, role?: Role) {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (role) headers.Authorization = `Bearer ${sessionStorage.getItem(key(role)) ?? ""}`;
+async function raw(path: string, method: string, body?: unknown) {
   try {
-    return await fetch(API + path, { ...init, headers });
+    return await fetch(API + path, {
+      method, credentials: "include", // the session lives in an HttpOnly cookie
+      headers: { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
   } catch {
     throw new ApiError("Cannot reach the server. Check that the backend is running, then try again.", 0);
   }
@@ -31,30 +23,20 @@ async function fail(res: Response): Promise<never> {
   throw new ApiError(body?.error?.message ?? "Something went wrong. Try again.", res.status, body);
 }
 
-async function send(path: string, init: RequestInit = {}, role?: Role) {
-  const res = await raw(path, init, role);
-  if (!res.ok) await fail(res);
-  return res.status === 204 ? null : res.json();
-}
-
-/** Calls the API as a role, signing in when there is no valid session. */
-export async function call<T>(role: Role, path: string, method = "GET", body?: unknown): Promise<T> {
-  if (!signedIn(role)) await enter(role);
-  const init = { method, body: body === undefined ? undefined : JSON.stringify(body) };
-  try {
-    return await send(path, init, role);
-  } catch (e) {
-    if (!(e instanceof ApiError) || e.status !== 401) throw e;
-    await enter(role);
-    return send(path, init, role);
+/** Calls the API as whoever is signed in. */
+export async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  const res = await raw(path, method, body);
+  if (res.status === 401 && !path.startsWith("/auth/")) {
+    const here = window.location.pathname + window.location.search;
+    switchTo(`/login?next=${encodeURIComponent(here)}`);
   }
+  if (!res.ok) await fail(res);
+  return res.status === 204 ? (null as T) : res.json();
 }
-export const open = <T,>(path: string): Promise<T> => send(path);
 
 /** Reads a server-sent event stream from a POST request. */
-export async function stream(role: Role, path: string, onEvent: (e: Record<string, unknown>) => void) {
-  if (!signedIn(role)) await enter(role);
-  const res = await raw(path, { method: "POST" }, role);
+export async function stream(path: string, onEvent: (e: Record<string, unknown>) => void) {
+  const res = await raw(path, "POST");
   if (!res.ok || !res.body) return fail(res);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";

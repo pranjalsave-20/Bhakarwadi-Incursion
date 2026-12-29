@@ -6,7 +6,7 @@ Feature IDs refer to `allaboutproject.md`.
 
 | Area | IDs |
 |---|---|
-| Three portals with server-side roles | F01 |
+| Accounts: sign-up, sign-in, sign-out, password change, separate company workspaces, team invitations, reviewer verification of companies | F01, F02 (partly) |
 | Job wizard, brief analysis, planning, validated task, locked marking scheme | F06, F10-F13 |
 | Job list, blind booklets | F07 (list only), F08 |
 | Java editor, real tests, hidden tests, server timer, autosave, offline recovery | F16, F18, F21, F22 |
@@ -19,9 +19,11 @@ Feature IDs refer to `allaboutproject.md`.
 
 ## Limits to say out loud
 
-- Sign-in is a demo. Anyone can enter any portal or sit in a sample seat.
+- Sample accounts open without a password while `DEMO_MODE` is on. Turn it off for anything real.
+- There is no email: no address check, no password reset by email, and invitation links are copied by hand.
+- The wrong-password limit is kept in memory, so it resets when the server restarts.
 - There is one task, in Java. Other roles can be drafted but not published.
-- Student and company verification is not built (F02-F04).
+- A reviewer verifies companies by hand. Student verification is not built (F03, F04).
 - Hindi and Marathi text needs a fluent reviewer before real use.
 - The Claude path has not been run, because no API key was available. The rules path is tested.
 - C-303's reply is scripted and labelled so on screen.

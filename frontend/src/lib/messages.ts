@@ -2,8 +2,8 @@ export type Lang = "en" | "hi" | "mr";
 export const LANGS: [Lang, string][] = [["en", "English"], ["hi", "हिन्दी"], ["mr", "मराठी"]];
 
 const en = {
-  seat_title: "Take your seat", seat_new: "I am a new candidate", seat_other: "Or sit as a synthetic candidate",
-  papers: "Open papers", closed: "Marking is closed", apply: "Get my booklet", go: "Open booklet", pay: "lakh a year", minutes: "minutes",
+  mine: "My booklets", profile: "My details", profile_note: "These details go on your name slip when you apply. They stay sealed until you agree to share them.", save: "Save", settings: "Settings", sign_out: "Sign out", no_papers: "No new paper is open right now.", st_ready: "Ready to start", st_writing: "In progress", st_marking: "Being marked", st_marked: "Marked",
+  papers: "Open papers", apply: "Get my booklet", pay: "lakh a year", minutes: "minutes",
   slip_title: "Fill in your name slip", slip_note: "This slip is torn off and stored in a separate vault. Examiners get only your booklet code.",
   name: "Name", email: "Email", college: "College", tier: "College type", degree: "Degree and year", cgpa: "CGPA",
   well_known: "Well known", other: "Other", unranked: "Unranked", seal: "Tear off and seal",
@@ -18,14 +18,14 @@ const en = {
   practice: "Practise", have: "Proved", missing: "Still to prove", name_ask: "The company is asking for your name", purpose: "Purpose",
   share: "Share for 15 minutes", keep: "Keep my name sealed", shared: "Your name is shared until", revoke: "Stop sharing", declined: "Your name stays sealed.",
   revoked: "You stopped sharing your name.", case_ask: "A reviewer has a question", case_text: "The file you handed in differs from your last saved version. This is not an accusation. Tell the reviewer what happened.",
-  send: "Send reply", case_wait: "A reviewer is looking at a difference between your last save and your hand-in.", back: "All papers", switch: "Change seat",
+  send: "Send reply", case_wait: "A reviewer is looking at a difference between your last save and your hand-in.", back: "All papers", switch: "Switch account",
   practice_note: "Suggestions only. Nothing is sent to any company.", confirm_hand: "You cannot return to this section. Hand it in?",
 };
 type Messages = typeof en;
 
 const hi: Messages = {
-  seat_title: "अपनी सीट लीजिए", seat_new: "मैं नया उम्मीदवार हूँ", seat_other: "या किसी काल्पनिक उम्मीदवार की सीट लीजिए",
-  papers: "खुले पेपर", closed: "जाँच पूरी हो चुकी है", apply: "मेरी कॉपी दीजिए", go: "कॉपी खोलिए", pay: "लाख सालाना", minutes: "मिनट",
+  mine: "मेरी कॉपियाँ", profile: "मेरी जानकारी", profile_note: "आवेदन करते समय यही जानकारी नाम पर्ची पर जाती है। आपकी अनुमति तक यह सील रहती है।", save: "सेव कीजिए", settings: "सेटिंग", sign_out: "साइन आउट", no_papers: "अभी कोई नया पेपर खुला नहीं है।", st_ready: "शुरू करने के लिए तैयार", st_writing: "जारी है", st_marking: "जाँच हो रही है", st_marked: "जाँच पूरी",
+  papers: "खुले पेपर", apply: "मेरी कॉपी दीजिए", pay: "लाख सालाना", minutes: "मिनट",
   slip_title: "अपनी नाम पर्ची भरिए", slip_note: "यह पर्ची फाड़कर अलग तिजोरी में रखी जाती है। जाँचने वाले को सिर्फ़ कॉपी का कोड मिलता है।",
   name: "नाम", email: "ईमेल", college: "कॉलेज", tier: "कॉलेज का प्रकार", degree: "डिग्री और वर्ष", cgpa: "CGPA",
   well_known: "जाना-माना", other: "अन्य", unranked: "बिना रैंक", seal: "फाड़कर सील कीजिए",
@@ -40,13 +40,13 @@ const hi: Messages = {
   practice: "अभ्यास", have: "साबित", missing: "साबित करना बाक़ी", name_ask: "कंपनी आपका नाम जानना चाहती है", purpose: "कारण",
   share: "15 मिनट के लिए बताइए", keep: "नाम सील रहने दीजिए", shared: "आपका नाम इस समय तक दिखेगा", revoke: "नाम दिखाना बंद कीजिए", declined: "आपका नाम सील है।",
   revoked: "आपने नाम दिखाना बंद कर दिया।", case_ask: "समीक्षक का एक सवाल है", case_text: "जमा की गई फ़ाइल आपके आख़िरी सेव से अलग है। यह आरोप नहीं है। बताइए क्या हुआ था।",
-  send: "जवाब भेजिए", case_wait: "समीक्षक आपके आख़िरी सेव और जमा कॉपी का अंतर देख रहे हैं।", back: "सारे पेपर", switch: "सीट बदलिए",
+  send: "जवाब भेजिए", case_wait: "समीक्षक आपके आख़िरी सेव और जमा कॉपी का अंतर देख रहे हैं।", back: "सारे पेपर", switch: "खाता बदलिए",
   practice_note: "ये सिर्फ़ सुझाव हैं। किसी कंपनी को कुछ नहीं भेजा जाता।", confirm_hand: "इस हिस्से में वापस नहीं आ सकेंगे। जमा करें?",
 };
 
 const mr: Messages = {
-  seat_title: "तुमची जागा घ्या", seat_new: "मी नवीन उमेदवार आहे", seat_other: "किंवा काल्पनिक उमेदवाराच्या जागी बसा",
-  papers: "खुले पेपर", closed: "तपासणी पूर्ण झाली आहे", apply: "माझी उत्तरपत्रिका द्या", go: "उत्तरपत्रिका उघडा", pay: "लाख वार्षिक", minutes: "मिनिटे",
+  mine: "माझ्या उत्तरपत्रिका", profile: "माझी माहिती", profile_note: "अर्ज करताना हीच माहिती नावाच्या चिठ्ठीवर जाते. तुम्ही परवानगी देईपर्यंत ती सील राहते.", save: "सेव्ह करा", settings: "सेटिंग्ज", sign_out: "साइन आउट", no_papers: "सध्या कोणताही नवीन पेपर खुला नाही.", st_ready: "सुरू करण्यासाठी तयार", st_writing: "चालू आहे", st_marking: "तपासणी सुरू आहे", st_marked: "तपासणी झाली",
+  papers: "खुले पेपर", apply: "माझी उत्तरपत्रिका द्या", pay: "लाख वार्षिक", minutes: "मिनिटे",
   slip_title: "नावाची चिठ्ठी भरा", slip_note: "ही चिठ्ठी फाडून वेगळ्या तिजोरीत ठेवली जाते. तपासणाऱ्याला फक्त उत्तरपत्रिकेचा कोड मिळतो.",
   name: "नाव", email: "ईमेल", college: "कॉलेज", tier: "कॉलेजचा प्रकार", degree: "पदवी आणि वर्ष", cgpa: "CGPA",
   well_known: "नामांकित", other: "इतर", unranked: "क्रमवारी नसलेले", seal: "फाडून सील करा",
@@ -61,7 +61,7 @@ const mr: Messages = {
   practice: "सराव", have: "सिद्ध", missing: "सिद्ध करायचे", name_ask: "कंपनी तुमचे नाव विचारत आहे", purpose: "कारण",
   share: "15 मिनिटांसाठी सांगा", keep: "नाव सील राहू द्या", shared: "तुमचे नाव या वेळेपर्यंत दिसेल", revoke: "नाव दाखवणे थांबवा", declined: "तुमचे नाव सील आहे.",
   revoked: "तुम्ही नाव दाखवणे थांबवले.", case_ask: "समीक्षकाचा एक प्रश्न आहे", case_text: "जमा केलेली फाइल शेवटच्या सेव्हपेक्षा वेगळी आहे. हा आरोप नाही. काय झाले ते सांगा.",
-  send: "उत्तर पाठवा", case_wait: "समीक्षक शेवटचे सेव्ह आणि जमा केलेली फाइल यांतील फरक पाहत आहेत.", back: "सर्व पेपर", switch: "जागा बदला",
+  send: "उत्तर पाठवा", case_wait: "समीक्षक शेवटचे सेव्ह आणि जमा केलेली फाइल यांतील फरक पाहत आहेत.", back: "सर्व पेपर", switch: "खाते बदला",
   practice_note: "हे फक्त सल्ले आहेत. कोणत्याही कंपनीला काही पाठवले जात नाही.", confirm_hand: "या भागात परत येता येणार नाही. जमा करायचे?",
 };
 

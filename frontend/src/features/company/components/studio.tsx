@@ -2,9 +2,11 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { HoldButton } from "@/components/ui/hold-button";
+import { Struck } from "@/components/shared/struck";
 import { ErrorNote } from "@/components/ui/state";
 import { call, stream } from "@/lib/api-client";
-import type { Campaign, Paper, Strike } from "@/types/api";
+import { useSession } from "@/providers/session";
+import type { Campaign, Paper } from "@/types/api";
 
 const SAMPLE = "Java developer for our payments team. You will debug production incidents, keep REST APIs fast under load, and write SQL. Only IIT/NIT graduates from a premier institute, CGPA above 8.5. Young and energetic people with fluent English preferred.";
 type Step = { key: string; name: string; state: "waiting" | "running" | "done"; detail?: string; ms?: number };
@@ -23,7 +25,7 @@ export function Studio({ paperId }: { paperId?: string }) {
   const prepare = async (c: Campaign) => {
     setCampaign(c); setPaper(null); setSteps(STEPS); setError(""); setBusy(true);
     try {
-      await stream("company", `/company/papers/${c.id}/prepare`, (e) => {
+      await stream(`/company/papers/${c.id}/prepare`, (e) => {
         if (e.event === "step") setSteps((all) => all.map((s) => (s.key === e.key ? { ...s, ...(e as Partial<Step>) } : s)));
         if (e.event === "result") setPaper(e.paper as Paper);
         if (e.event === "error") setError(e.message as string);
@@ -34,7 +36,7 @@ export function Studio({ paperId }: { paperId?: string }) {
 
   useEffect(() => {
     if (!paperId) return;
-    call<Campaign>("company", `/company/papers/${paperId}`).then((c) => {
+    call<Campaign>(`/company/papers/${paperId}`).then((c) => {
       setCampaign(c); setPaper(c.paper);
       if (c.paper) setSteps(STEPS.map((s) => ({ ...s, state: "done" })));
     }, (e: Error) => setError(e.message));
@@ -46,13 +48,13 @@ export function Studio({ paperId }: { paperId?: string }) {
     const numbers = Object.fromEntries(["salary_min", "salary_max", "openings", "shortlist_size", "minutes"].map((k) => [k, Number(f[k])]));
     setBusy(true); setError("");
     try {
-      await prepare(await call<Campaign>("company", "/company/papers", "POST", { ...f, ...numbers, ai_allowed: f.ai_allowed === "yes" }));
+      await prepare(await call<Campaign>("/company/papers", "POST", { ...f, ...numbers, ai_allowed: f.ai_allowed === "yes" }));
     } catch (err) { setError((err as Error).message); setBusy(false); }
   };
 
   return (
     <div className="page">
-      <h1>{campaign ? campaign.title : "Set a new paper"}</h1>
+      <h1>{campaign ? campaign.title : "New paper"}</h1>
       <ErrorNote message={error} retry={campaign && !busy ? () => prepare(campaign) : undefined} />
       {!campaign && !paperId && <Brief onSubmit={submit} busy={busy} />}
       {campaign && (
@@ -81,24 +83,14 @@ export function Studio({ paperId }: { paperId?: string }) {
   );
 }
 
-function Struck({ text, strikes }: { text: string; strikes: Strike[] }) {
-  // Offsets come from Python, which counts code points. Match that here.
-  const chars = Array.from(text);
-  const parts: React.ReactNode[] = [];
-  let at = 0;
-  strikes.forEach((s, i) => {
-    parts.push(chars.slice(at, s.start).join(""), <del key={s.start} style={{ animationDelay: `${i * 180}ms` }}>{s.text}</del>);
-    at = s.end;
-  });
-  return <p className="brief">{parts}{chars.slice(at).join("")}</p>;
-}
-
 function Brief({ onSubmit, busy }: { onSubmit: (e: FormEvent<HTMLFormElement>) => void; busy: boolean }) {
+  const { me } = useSession();
+  const sample = (text: string) => (me.demo ? text : "");
   return (
     <form className="sheet brief-form" onSubmit={onSubmit}>
-      <label className="wide">Role<input name="title" required minLength={3} defaultValue="Java Developer, Payments" /></label>
-      <label className="wide">Brief, in your own words<textarea name="brief" required minLength={20} maxLength={3000} rows={5} defaultValue={SAMPLE} /></label>
-      <label>Cities<input name="cities" required defaultValue="Mumbai, Nagpur" /></label>
+      <label className="wide">Role<input name="title" required minLength={3} defaultValue={sample("Java Developer, Payments")} /></label>
+      <label className="wide">Brief, in your own words<textarea name="brief" required minLength={20} maxLength={3000} rows={5} defaultValue={sample(SAMPLE)} /></label>
+      <label>Cities<input name="cities" required defaultValue={sample("Mumbai, Nagpur")} /></label>
       <label>Work style<select name="mode" defaultValue="Hybrid"><option>On-site</option><option>Hybrid</option><option>Remote</option></select></label>
       <label>Job type<select name="employment"><option>Full-time</option><option>Internship</option><option>Part-time</option><option>Contract</option></select></label>
       <label>Who can apply<select name="eligibility"><option>Final-year students and graduates</option><option>Current students</option><option>Graduates only</option></select></label>
@@ -115,15 +107,17 @@ function Brief({ onSubmit, busy }: { onSubmit: (e: FormEvent<HTMLFormElement>) =
 
 function Approval({ campaign, paper, onError }: { campaign: Campaign; paper: Paper; onError: (m: string) => void }) {
   const router = useRouter();
+  const { me } = useSession();
   const [rubric, setRubric] = useState(campaign.rubric);
-  const [cohort, setCohort] = useState(true);
+  const [cohort, setCohort] = useState(me.demo);
   const [busy, setBusy] = useState(false);
+  const verified = me.org?.status === "verified";
   const total = Object.values(rubric).reduce((a, b) => a + b, 0);
   const names: Record<string, string> = { correctness: "Works correctly", performance: "Handles load", edge: "Handles odd input", mutation: "Adapts to change", quality: "Readable and safe", explanation: "Explains the work" };
   const publish = async () => {
     setBusy(true);
     try {
-      await call("company", `/company/papers/${campaign.id}/publish`, "POST", { rubric, with_cohort: cohort });
+      await call(`/company/papers/${campaign.id}/publish`, "POST", { rubric, with_cohort: cohort });
       router.push(`/company/${campaign.id}`);
     } catch (e) { onError((e as Error).message); setBusy(false); }
   };
@@ -143,8 +137,9 @@ function Approval({ campaign, paper, onError }: { campaign: Campaign; paper: Pap
           ))}
           <p data-bad={total !== 100}>Total {total} of 100</p>
         </div>
-        <label className="tick"><input type="checkbox" checked={cohort} onChange={(e) => setCohort(e.target.checked)} /> Add three invented candidates</label>
-        <HoldButton onHold={publish} disabled={busy || total !== 100 || !paper.valid}>{busy ? "Publishing" : "Hold to publish"}</HoldButton>
+        {me.demo && <label className="tick"><input type="checkbox" checked={cohort} onChange={(e) => setCohort(e.target.checked)} /> Add three invented candidates</label>}
+        {!verified && <p className="gap">A reviewer must verify {campaign.company} before you can publish. Your draft is saved.</p>}
+        <HoldButton onHold={publish} disabled={busy || !verified || total !== 100 || !paper.valid}>{busy ? "Publishing" : "Hold to publish"}</HoldButton>
         <p className="facts">Publishing freezes the task and the marking scheme. Nobody can change them after a candidate starts.</p>
       </section>
     </>
