@@ -1,0 +1,6 @@
+// Only the trusted harness gets permissions. Candidate classes live in another
+// code source, match no grant, and so cannot touch files, sockets, processes,
+// system properties or System.exit.
+grant codeBase "${skillproof.harness}-" {
+  permission java.security.AllPermission;
+};
