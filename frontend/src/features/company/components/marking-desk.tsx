@@ -11,7 +11,7 @@ import { Replay } from "./replay";
 
 export function MarkingDesk({ paperId, alias, locked, onMarked }: { paperId: string; alias: string; locked: boolean; onMarked: () => void }) {
   const path = `/company/papers/${paperId}/booklets/${alias}`;
-  const { data: b, error, reload, setData } = useLoad(() => call<Booklet>("company", path), path);
+  const { data: b, error, reload, setData } = useLoad(() => call<Booklet>(path), path);
   if (!b) return error ? <ErrorNote message={error} retry={reload} /> : <Loading rows={10} />;
   if (b.stage !== "handed_in") return <p className="sheet">{alias} is still writing. The booklet opens when it is handed in.</p>;
   const human = b.marks!.rows.filter((r) => r.by === "examiner");
@@ -44,7 +44,7 @@ function Counterfoil({ path }: { path: string }) {
   const [tries, setTries] = useState(0);
   const ask = async () => {
     setTries((n) => n + 1);
-    try { setPerson(await call<Identity>("company", `${path}/identity`)); setRefusal(""); } catch (e) {
+    try { setPerson(await call<Identity>(`${path}/identity`)); setRefusal(""); } catch (e) {
       setRefusal(e instanceof ApiError && e.status === 403 ? `403. ${e.message}` : (e as Error).message);
     }
   };
@@ -70,7 +70,7 @@ function MarkForm({ row, path, locked, onSaved, children }: { row: MarkRow; path
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     try {
-      onSaved(await call<Booklet>("company", `${path}/marks`, "POST", { criterion: row.key, value: Number(f.get("value")), reason: f.get("reason") }));
+      onSaved(await call<Booklet>(`${path}/marks`, "POST", { criterion: row.key, value: Number(f.get("value")), reason: f.get("reason") }));
       setEditing(false); setError("");
     } catch (err) { setError((err as Error).message); }
   };

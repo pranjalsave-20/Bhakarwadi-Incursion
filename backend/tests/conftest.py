@@ -23,13 +23,23 @@ def fresh(client):
 
 
 @pytest.fixture
-def as_role(client):
-    def enter(role, **extra):
-        token = client.post("/api/v1/enter", json={"role": role, **extra}).json()["token"]
+def session(client):
+    """Signs in through the API and returns a caller that carries only that session."""
+    def enter(path, body):
+        reply = client.post(f"/api/v1/auth/{path}", json=body)
+        assert reply.is_success, reply.text
+        cookie = f"skillproof_session={reply.cookies['skillproof_session']}"
+        client.cookies.clear()
 
         def call(method, path, **kw):
-            return client.request(method, f"/api/v1{path}", headers={"Authorization": f"Bearer {token}"}, **kw)
+            return client.request(method, f"/api/v1{path}", headers={"Cookie": cookie}, **kw)
 
         return call
 
     return enter
+
+
+@pytest.fixture
+def as_role(session):
+    seats = {"company": "company", "admin": "reviewer", "student": "candidate"}
+    return lambda role, seat=None: session("demo", {"key": seat or seats[role]})

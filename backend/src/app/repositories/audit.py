@@ -1,4 +1,4 @@
-"""Append-only, hash-chained event log. Never write identity values into it."""
+"""Append-only, event log with one hash chain per paper. Never write identity values into it."""
 from datetime import datetime, timezone
 
 from app.core.security import sha256
@@ -11,7 +11,7 @@ def now() -> str:
 
 def record(campaign_id: str, actor: str, action: str, detail: str = "") -> None:
     with lock:
-        last = recruitment.execute("SELECT hash FROM audit ORDER BY seq DESC LIMIT 1").fetchone()
+        last = recruitment.execute("SELECT hash FROM audit WHERE campaign_id=? ORDER BY seq DESC LIMIT 1", (campaign_id,)).fetchone()
         prev, at = (last["hash"] if last else "0" * 64), now()
         digest = sha256([prev, at, campaign_id, actor, action, detail])
         recruitment.execute(
@@ -26,9 +26,9 @@ def entries(campaign_id: str) -> list[dict]:
     return [dict(r) for r in rows]
 
 
-def verify_chain() -> bool:
+def verify_chain(campaign_id: str) -> bool:
     with lock:
-        rows = recruitment.execute("SELECT * FROM audit ORDER BY seq").fetchall()
+        rows = recruitment.execute("SELECT * FROM audit WHERE campaign_id=? ORDER BY seq", (campaign_id,)).fetchall()
     prev = "0" * 64
     for r in rows:
         if r["prev"] != prev or r["hash"] != sha256([prev, r["at"], r["campaign_id"], r["actor"], r["action"], r["detail"]]):
@@ -37,7 +37,7 @@ def verify_chain() -> bool:
     return True
 
 
-def clear() -> None:
+def clear(campaign_id: str) -> None:
     """Simulation reset only."""
     with lock:
-        recruitment.execute("DELETE FROM audit")
+        recruitment.execute("DELETE FROM audit WHERE campaign_id=?", (campaign_id,))

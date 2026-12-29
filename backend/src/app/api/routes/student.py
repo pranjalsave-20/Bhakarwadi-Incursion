@@ -24,6 +24,17 @@ def apply(cid: str, body: Apply, user: dict = Student):
     return booklets.own_view(app)
 
 
+@router.get("/profile")
+def profile(user: dict = Student):
+    return vault.find(user["sub"]) or {"name": user["name"], "email": user["email"], "college": "", "college_tier": "other", "degree": "", "cgpa": None}
+
+
+@router.put("/profile")
+def save_profile(body: Apply, user: dict = Student):
+    vault.put(user["sub"], body.model_dump())
+    return body
+
+
 @router.get("/booklets/{aid}")
 def read(aid: str, user: dict = Student):
     return booklets.own_view(booklets.owned(aid, user["sub"]))

@@ -1,29 +1,10 @@
-"""Signed demo tokens and hashing helpers. Not a replacement for real OIDC."""
-import base64
+"""Password hashing, opaque tokens and digests."""
 import hashlib
 import hmac
 import json
 import secrets
-import time
 
-from app.config import settings
-from app.core.exceptions import Unauthenticated
-
-
-
-def _load_secret() -> bytes:
-    """Uses TOKEN_SECRET, or a generated key kept in the ignored data folder so restarts do not end a paper."""
-    if settings.token_secret:
-        return settings.token_secret.encode()
-    path = settings.data_dir / "token.key"
-    if not path.exists():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(secrets.token_hex(32))
-    return path.read_text().encode()
-
-
-_SECRET = _load_secret()
-TOKEN_TTL = 8 * 3600
+_N, _R, _P = 2**15, 8, 1
 
 
 def sha256(value: str | dict | list) -> str:
@@ -31,21 +12,24 @@ def sha256(value: str | dict | list) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _sign(body: str) -> str:
-    return hmac.new(_SECRET, body.encode(), hashlib.sha256).hexdigest()
+def new_token() -> str:
+    return secrets.token_urlsafe(32)
 
 
-def issue_token(role: str, subject: str) -> str:
-    claims = {"role": role, "sub": subject, "exp": int(time.time()) + TOKEN_TTL}
-    body = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode()
-    return f"{body}.{_sign(body)}"
+def _derive(password: str, salt: bytes) -> bytes:
+    return hashlib.scrypt(password.encode(), salt=salt, n=_N, r=_R, p=_P, maxmem=64 * 1024 * 1024)
 
 
-def read_token(token: str) -> dict:
-    body, _, signature = token.partition(".")
-    if not hmac.compare_digest(signature.encode(), _sign(body).encode()):
-        raise Unauthenticated("Sign in again.")
-    claims = json.loads(base64.urlsafe_b64decode(body))
-    if claims["exp"] < time.time():
-        raise Unauthenticated("Your session ended. Sign in again.")
-    return claims
+def hash_password(password: str) -> str:
+    salt = secrets.token_bytes(16)
+    return f"{salt.hex()}${_derive(password, salt).hex()}"
+
+
+_DUMMY = hash_password(secrets.token_hex(8))
+
+
+def check_password(password: str, stored: str | None) -> bool:
+    """Does the same work when the account is missing, so timing does not reveal it."""
+    salt, _, digest = (stored or _DUMMY).partition("$")
+    match = hmac.compare_digest(_derive(password, bytes.fromhex(salt)).hex(), digest)
+    return match and bool(stored)

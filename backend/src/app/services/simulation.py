@@ -6,8 +6,8 @@ from app.core.security import sha256
 from app.domain import rules, task
 from app.infrastructure import java_runner
 from app.infrastructure.database import lock
-from app.repositories import audit, documents as db, vault
-from app.services import booklets, campaigns
+from app.repositories import accounts as repo, audit, documents as db, vault
+from app.services import accounts, booklets, campaigns
 
 DEMO_ID = "java-backend"
 OFFLINE_NOTE = "\n// saved offline, sent when the network came back\n"
@@ -39,7 +39,7 @@ def warm_runs() -> None:
 
 def add_cohort(cid: str, *, fixed_aliases: bool = False) -> None:
     for key, spec in PEOPLE.items():
-        subject = f"syn-{sha256(cid + key)[:16]}"
+        subject = accounts.DEMO[key]["uid"]
         vault.put(subject, spec["person"])
         app = booklets.open_booklet(cid, subject, spec["alias"] if fixed_aliases else None)
         repair, final = task.source(f"seeds/{key}"), task.source(f"seeds/{key}.mutation")
@@ -61,18 +61,28 @@ def add_cohort(cid: str, *, fixed_aliases: bool = False) -> None:
             booklets.confirm_mark(cid, app["alias"], criterion, round(rubric[criterion] * share, 1), reason)
 
 
+def delete_paper(cid: str) -> None:
+    for app in db.applications.list(cid):
+        db.checkpoints.delete_children(app["id"])
+    for table in (db.applications, db.cases, db.disclosures):
+        table.delete_children(cid)
+    db.campaigns.delete(cid)
+    audit.clear(cid)
+
+
 def reset() -> None:
+    """Rebuilds the sample company only. Real companies and accounts are untouched."""
     warm_runs()
     with lock:
-        for table in (db.campaigns, db.applications, db.checkpoints, db.cases, db.disclosures):
-            table.clear()
-        vault.clear()
-        audit.clear()
+        accounts.seed_demo()
+        for paper in db.campaigns.list():
+            if paper.get("org_id", accounts.DEMO_ORG) == accounts.DEMO_ORG:
+                delete_paper(paper["id"])
         campaigns.create({
             "title": "Java Backend Developer", "brief": BRIEF, "cities": "Mumbai, Pune", "mode": "Hybrid", "employment": "Full-time",
             "salary_min": 6, "salary_max": 9, "openings": 10, "shortlist_size": 2, "minutes": 45, "ai_allowed": True,
             "eligibility": "Final-year students and graduates",
-        }, cid=DEMO_ID)
+        }, repo.org(accounts.DEMO_ORG), cid=DEMO_ID)
         audit.record(DEMO_ID, "simulation", "demo.reset", "Synthetic candidates loaded")
     for _ in campaigns.prepare(DEMO_ID, fresh=False):
         pass

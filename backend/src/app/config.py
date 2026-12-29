@@ -12,7 +12,8 @@ class Settings(BaseSettings):
     data_dir: Path = BACKEND / "data"
     runner_dir: Path = BACKEND / "runner"
     prompts_dir: Path = BACKEND / "prompts"
-    token_secret: str = ""  # empty: a key is generated in data_dir
+    demo_mode: bool = True  # sample accounts and the demo reset
+    cookie_secure: bool = False  # set true when served over HTTPS
     frontend_origin: str = "http://localhost:3000"
     java_home: str = ""
     anthropic_api_key: str = ""

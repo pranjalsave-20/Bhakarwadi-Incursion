@@ -1,16 +1,57 @@
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
-class Enter(Strict):
-    role: Literal["student", "company", "admin"]
-    campaign_id: str | None = None
-    alias: str | None = None  # demo only: sit in a synthetic candidate's seat
+EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+WEBSITE = r"^(https?://\S+\.\S+)?$"
+
+
+class SignIn(BaseModel):
+    email: str = Field(max_length=120)
+    password: str = Field(max_length=200)
+
+
+class SignUp(Strict):
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(pattern=EMAIL, max_length=120)
+    password: Annotated[str, StringConstraints(strip_whitespace=False, min_length=10, max_length=200)]
+    role: Literal["student", "company"] = "student"  # reviewers join by invitation only
+    company: str = Field(default="", max_length=80)
+    website: str = Field(default="", pattern=WEBSITE, max_length=200)
+    invite_token: str = Field(default="", max_length=100)
+
+
+class DemoEntry(Strict):
+    key: str = Field(max_length=20)
+
+
+class Rename(Strict):
+    name: str = Field(min_length=2, max_length=80)
+
+
+class NewPassword(BaseModel):
+    current: str = Field(max_length=200)
+    new: str = Field(min_length=10, max_length=200)
+
+
+class CompanyProfile(Strict):
+    name: str = Field(min_length=2, max_length=80)
+    website: str = Field(default="", pattern=WEBSITE, max_length=200)
+    about: str = Field(default="", max_length=500)
+
+
+class BriefCheck(Strict):
+    brief: str = Field(max_length=3000)
+
+
+class Verification(Strict):
+    status: Literal["verified", "rejected"]
+    reason: str = Field(min_length=5, max_length=300)
 
 
 class NewPaper(Strict):
@@ -41,7 +82,7 @@ class Publish(Strict):
 
 class Apply(Strict):
     name: str = Field(min_length=2, max_length=80)
-    email: str = Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=120)
+    email: str = Field(pattern=EMAIL, max_length=120)
     college: str = Field(min_length=2, max_length=120)
     college_tier: Literal["well_known", "other", "unranked"]
     degree: str = Field(min_length=2, max_length=60)

@@ -22,5 +22,9 @@ class Conflict(AppError):
     status, code = 409, "CONFLICT"
 
 
+class TooMany(AppError):
+    status, code = 429, "TOO_MANY_ATTEMPTS"
+
+
 class RunnerUnavailable(AppError):
     status, code = 503, "RUNNER_UNAVAILABLE"

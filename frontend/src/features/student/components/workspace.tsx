@@ -33,7 +33,7 @@ export function Workspace({ b, text, log, signature, update }: Props) {
     if (saved.current === value) return setSync("saved");
     setSync("saving");
     try {
-      await call("student", `${path}/draft`, "PUT", { code: value });
+      await call(`${path}/draft`, "PUT", { code: value });
       saved.current = value;
       localStorage.removeItem(local);
       setSync("saved");
@@ -57,9 +57,9 @@ export function Workspace({ b, text, log, signature, update }: Props) {
     setBusy(kind); setError(""); setAsking(false);
     try {
       if (!over) await save(code);
-      if (kind === "run") setRun(await call("student", `${path}/run`, "POST", { code }));
+      if (kind === "run") setRun(await call(`${path}/run`, "POST", { code }));
       else {
-        const next = await call<OwnBooklet>("student", `${path}/submit`, "POST", { code, explanation });
+        const next = await call<OwnBooklet>(`${path}/submit`, "POST", { code, explanation });
         localStorage.removeItem(local);
         update(next);
       }

@@ -2,18 +2,16 @@ import secrets
 from collections.abc import Iterator
 
 from app.agents import runner as agents
-from app.core.exceptions import AppError, Conflict
+from app.core.exceptions import AppError, Conflict, Denied
 from app.core.security import sha256
 from app.domain import rules, task
 from app.infrastructure.database import lock
-from app.repositories import audit, documents as db
-
-COMPANY = "Dukaan Lane"  # fictional
+from app.repositories import accounts, audit, documents as db
 
 
-def create(data: dict, cid: str | None = None) -> dict:
+def create(data: dict, org: dict, cid: str | None = None) -> dict:
     cid = cid or f"paper-{secrets.token_hex(3)}"
-    campaign = {"id": cid, "company": COMPANY, "status": "draft", "created_at": audit.now(), "rubric": dict(rules.DEFAULT_RUBRIC), "paper": None, **data}
+    campaign = {"id": cid, "org_id": org["id"], "company": org["name"], "status": "draft", "created_at": audit.now(), "rubric": dict(rules.DEFAULT_RUBRIC), "paper": None, **data}
     db.campaigns.save(cid, "", campaign)
     audit.record(cid, "recruiter", "paper.drafted", data["title"])
     return campaign
@@ -36,6 +34,8 @@ def publish(cid: str, rubric: dict) -> dict:
         campaign = db.campaigns.get(cid)
         if campaign["status"] != "review_ready":
             raise Conflict("Marks are locked once a paper is published." if campaign["status"] in ("published", "locked") else "Prepare the paper first.")
+        if (accounts.org(campaign["org_id"]) or {}).get("status") != "verified":
+            raise Denied("A reviewer must verify your company before you can publish.")
         if not campaign["paper"]["valid"]:
             raise AppError("This paper has no validated task, so it cannot be published.")
         if not rules.valid_rubric(rubric):

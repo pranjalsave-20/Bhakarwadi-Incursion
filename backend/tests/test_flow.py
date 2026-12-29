@@ -42,7 +42,7 @@ def test_identity_needs_lock_and_consent(as_role):
     assert company("GET", url).status_code == 403
     assert company("POST", f"{P}/disclosures", json={"alias": "A-101", "purpose": "Interview"}).status_code == 403
     assert company("POST", f"{P}/disclosures", json={"alias": "B-202", "purpose": "Interview"}).status_code == 200
-    student = as_role("student", campaign_id="java-backend", alias="B-202")
+    student = as_role("student", "B")
     aid = student("GET", "/student/booklets").json()[0]["id"]
     student("POST", f"/student/booklets/{aid}/disclosure", json={"answer": "granted"})
     assert company("GET", url).json()["name"] == "Meenal Ghatge"
@@ -53,7 +53,7 @@ def test_identity_needs_lock_and_consent(as_role):
 def test_examiner_never_sees_identity(as_role):
     company = as_role("company")
     body = "".join(company("GET", f"{P}/booklets/{a}").text for a in ("A-101", "B-202", "C-303")) + company("GET", f"{P}/shortlist").text
-    for word in ("Sarpotdar", "Meenal", "Faizan", "Latur", "example.invalid", "cgpa", "college", "subject", "syn-"):
+    for word in ("Sarpotdar", "Meenal", "Faizan", "Latur", "example.invalid", "cgpa", "college", "subject", "demo-"):
         assert word.lower() not in body.lower()
 
 
@@ -61,14 +61,14 @@ def test_roles_are_separate(client, as_role):
     assert client.get("/api/v1/company/papers").status_code == 401
     assert as_role("student")("GET", "/company/papers").status_code == 403
     assert as_role("company")("GET", "/admin/papers").status_code == 403
-    assert client.get("/api/v1/company/papers", headers={"Authorization": "Bearer abc.def"}).status_code == 401
+    assert client.get("/api/v1/company/papers", headers={"Cookie": "skillproof_session=forged"}).status_code == 401
 
 
 def test_student_sits_whole_paper(as_role):
     student, company = as_role("student"), as_role("company")
     b = student("POST", "/student/papers/java-backend/apply", json=WHO).json()
     base = f"/student/booklets/{b['id']}"
-    assert as_role("student")("GET", base).status_code == 403
+    assert as_role("student", "A")("GET", base).status_code == 403
     assert student("POST", f"{base}/start").json()["code"] == task.STARTER
     ran = student("POST", f"{base}/run", json={"code": task.STARTER}).json()
     assert {t["group"] for t in ran["tests"]} == {"public"}

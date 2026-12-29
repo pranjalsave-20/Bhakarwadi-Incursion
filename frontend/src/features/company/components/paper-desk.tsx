@@ -12,7 +12,7 @@ export function PaperDesk({ id }: { id: string }) {
   const [tab, setTab] = useState<"booklets" | "shortlist">("booklets");
   const [picked, setPicked] = useState<string | null>(null);
   const { data, error, reload } = useLoad(async () => {
-    const [paper, list] = await Promise.all([call<Campaign>("company", `/company/papers/${id}`), call<BookletSummary[]>("company", `/company/papers/${id}/booklets`)]);
+    const [paper, list] = await Promise.all([call<Campaign>(`/company/papers/${id}`), call<BookletSummary[]>(`/company/papers/${id}/booklets`)]);
     return { paper, list };
   }, id);
   if (!data) return <div className="page">{error ? <ErrorNote message={error} retry={reload} /> : <Loading rows={8} />}</div>;

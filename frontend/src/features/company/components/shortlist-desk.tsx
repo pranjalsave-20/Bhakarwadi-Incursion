@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState } from "react";
 import { HoldButton } from "@/components/ui/hold-button";
 import { ErrorNote, Loading } from "@/components/ui/state";
@@ -12,12 +11,12 @@ const ASKED: Record<string, string> = { requested: "Waiting for the candidate", 
 
 export function ShortlistDesk({ id, openBooklet }: { id: string; openBooklet: (alias: string) => void }) {
   const path = `/company/papers/${id}`;
-  const { data: s, error, reload, setData } = useLoad(() => call<Shortlist>("company", `${path}/shortlist`), path);
+  const { data: s, error, reload, setData } = useLoad(() => call<Shortlist>(`${path}/shortlist`), path);
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState("");
   if (!s) return error ? <ErrorNote message={error} retry={reload} /> : <Loading rows={6} />;
   const post = async (to: string, body: unknown) => {
-    try { setData(await call<Shortlist>("company", `${path}${to}`, "POST", body)); setProblem(""); } catch (e) { setProblem((e as Error).message); }
+    try { setData(await call<Shortlist>(`${path}${to}`, "POST", body)); setProblem(""); } catch (e) { setProblem((e as Error).message); }
   };
   const ready = s.gates.every((g) => g.ok);
 
@@ -35,7 +34,7 @@ export function ShortlistDesk({ id, openBooklet }: { id: string; openBooklet: (a
       </section>
       <section className="sheet">
         <h2>Before you can lock</h2>
-        <ul className="gates">{s.gates.map((g) => <li key={g.key} data-ok={g.ok}><i className="bubble" data-on={g.ok} aria-hidden /><b>{g.name}</b><span>{g.ok ? "Done" : g.detail || "Waiting"}</span>{!g.ok && g.key !== "marks" && <Link href="/admin">Go to reviewer</Link>}</li>)}</ul>
+        <ul className="gates">{s.gates.map((g) => <li key={g.key} data-ok={g.ok}><i className="bubble" data-on={g.ok} aria-hidden /><b>{g.name}</b><span>{g.ok ? "Done" : g.detail || "Waiting"}</span>{!g.ok && g.key !== "marks" && <small>A reviewer does this.</small>}</li>)}</ul>
         <ErrorNote message={problem} />
         <label>Why this shortlist is fair to use<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="At least 10 characters" /></label>
         <HoldButton disabled={!ready || reason.trim().length < 10} onHold={() => post("/lock", { reason })}>Hold to lock marks</HoldButton>
