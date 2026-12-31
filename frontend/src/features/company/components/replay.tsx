@@ -38,7 +38,7 @@ export function Replay({ points }: { points: TimelinePoint[] }) {
       </div>
       <p className="replay-now"><b>{NAMES[p.kind] ?? p.kind}</b><span>minute {minute}</span>{p.passed && <span>{p.passed[0]} of {p.passed[1]} public tests</span>}<code>{p.hash.slice(0, 12)}</code></p>
       <pre className="replay-code" tabIndex={0}>{lines.map((l, i) => <span key={i} data-new={!kept.has(i)}>{l || " "}{"\n"}</span>)}</pre>
-      <p className="facts">Marked lines are new in this version. A gap between saves can mean a lost network. It is not proof of cheating.</p>
+      <p className="facts">Highlighted lines are new in this version.</p>
     </div>
   );
 }

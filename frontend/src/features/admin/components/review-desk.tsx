@@ -23,7 +23,7 @@ export function ReviewDesk() {
   return (
     <div className="page">
       <div className="page-head">
-        <h1>Review desk</h1>
+        <h1>Review</h1>
         <div className="head-tools">
           {papers.data && papers.data.length > 1 && <select aria-label="Paper" value={id} onChange={(e) => setChosen(e.target.value)}>{papers.data.map((p) => <option key={p.id} value={p.id}>{p.title}, {p.company}</option>)}</select>}
           {me.demo && <button className="btn" onClick={reset} disabled={busy}>{busy ? "Resetting" : "Reset sample data"}</button>}
@@ -37,21 +37,32 @@ export function ReviewDesk() {
 
 function Desk({ id }: { id: string }) {
   const { data, error, reload } = useLoad(() => call<AdminView>(`/admin/papers/${id}`), id);
+  const [tab, setTab] = useState<"flags" | "swap" | "log" | null>(null);
   if (!data) return error ? <ErrorNote message={error} retry={reload} /> : <Loading rows={8} />;
+  const open = data.cases.filter((c) => !DONE[c.status]).length;
+  const shown = tab ?? (open ? "flags" : "swap");
+  const swapped = data.fairness?.passed;
   return (
-    <div className="review">
-      <section>
-        <h2>Flags</h2>
-        {data.cases.length === 0 && <p className="sheet">No flags. Every hand-in matches its last save.</p>}
-        {data.cases.map((c) => <Case key={c.id} c={c} reload={reload} />)}
-      </section>
-      <NameSwap id={id} report={data.fairness} reload={reload} />
-      <section className="wide">
-        <h2>Audit log</h2>
-        <p className="facts">{data.chain_ok ? "Each entry carries the hash of the one before it. The chain is intact." : "The chain is broken. An entry was changed."}</p>
-        <ol className="audit" tabIndex={0}>{data.audit.map((a) => <li key={a.seq}><time>{new Date(a.at).toLocaleTimeString()}</time><b>{a.actor}</b><span>{a.action.replaceAll(".", " ").replaceAll("_", " ")}</span><span>{a.detail}</span><code>{a.hash.slice(0, 8)}</code></li>)}</ol>
-      </section>
-    </div>
+    <>
+      <div className="tabs" role="group" aria-label="Section">
+        <button aria-pressed={shown === "flags"} onClick={() => setTab("flags")}>Flags {open > 0 && <small>{open}</small>}</button>
+        <button aria-pressed={shown === "swap"} onClick={() => setTab("swap")}>Name-swap check {swapped === undefined ? "" : swapped ? "✓" : "✗"}</button>
+        <button aria-pressed={shown === "log"} onClick={() => setTab("log")}>Log</button>
+      </div>
+      {shown === "flags" && (
+        <section className="stack">
+          {data.cases.length === 0 && <p className="sheet empty-note">No flags. Every hand-in matches its last save.</p>}
+          {data.cases.map((c) => <Case key={c.id} c={c} reload={reload} />)}
+        </section>
+      )}
+      {shown === "swap" && <NameSwap id={id} report={data.fairness} reload={reload} />}
+      {shown === "log" && (
+        <section>
+          <p className="facts">{data.chain_ok ? "Chain intact. No entry was changed." : "Chain broken. An entry was changed."}</p>
+          <ol className="audit" tabIndex={0}>{data.audit.toReversed().map((a) => <li key={a.seq}><time>{new Date(a.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time><b>{a.actor}</b><span>{a.action.replaceAll(".", " ").replaceAll("_", " ")}</span><span>{a.detail}</span><code>{a.hash.slice(0, 8)}</code></li>)}</ol>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -65,16 +76,16 @@ function Case({ c, reload }: { c: CaseView; reload: () => void }) {
   };
   return (
     <article className="sheet case">
-      <h3>{c.alias}: the hand-in differs from the last save</h3>
+      <h3>{c.alias}: hand-in differs from last save</h3>
       <dl className="hashes"><div><dt>Last save</dt><dd><code>{c.saved_hash.slice(0, 12)}</code>{c.tests_saved && ` ${c.tests_saved[0]} of ${c.tests_saved[1]} tests`}</dd></div><div><dt>Handed in</dt><dd><code>{c.artifact_hash.slice(0, 12)}</code> {c.tests_final[0]} of {c.tests_final[1]} tests</dd></div></dl>
       <pre className="diff">{c.diff.slice(2).map((l, i) => <span key={i} data-kind={l[0]}>{l || " "}{"\n"}</span>)}</pre>
-      <p>Possible harmless causes: a lost network, or a last edit before autosave.</p>
+      <p className="facts">Often harmless, like a lost network.</p>
       {c.response && <blockquote>{c.response}<cite>{c.alias}{c.simulated_reply && ", scripted reply for the demo"}</cite></blockquote>}
       {c.status === "open" && <button className="btn solid" onClick={() => post("ask")}>Ask the candidate</button>}
       {c.status === "response_requested" && <p><b>Waiting for the candidate to reply.</b> <button className="link" onClick={reload}>Check again</button></p>}
       {c.status === "in_review" && (
         <div className="decide">
-          <label>Reason for your decision<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="At least 10 characters" /></label>
+          <label>Your reason<input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="At least 10 characters" /></label>
           {(["cleared", "inconclusive", "confirmed"] as const).map((d) => <button key={d} className={d === "cleared" ? "btn solid" : "btn"} disabled={reason.trim().length < 10} onClick={() => post("decide", { decision: d, reason })}>{{ cleared: "Clear", inconclusive: "Not conclusive", confirmed: "Confirm breach" }[d]}</button>)}
         </div>
       )}
@@ -94,9 +105,8 @@ function NameSwap({ id, report, reload }: { id: string; report: Fairness | null;
   };
   return (
     <section>
-      <h2>Name-swap check</h2>
       <div className="sheet">
-        <p>Gives each booklet every other candidate&apos;s name, college and CGPA, then runs the code again.</p>
+        <p>Puts every other name on each booklet and marks it again. Work marks must not move.</p>
         {report && (
           <>
             <table className="swap">
@@ -107,7 +117,7 @@ function NameSwap({ id, report, reload }: { id: string; report: Fairness | null;
           </>
         )}
         <ErrorNote message={error} />
-        <button className="btn solid" onClick={run} disabled={busy}>{busy ? "Running every booklet again" : report ? "Run it again" : "Swap the names"}</button>
+        <button className="btn solid" onClick={run} disabled={busy}>{busy ? "Checking every booklet" : report ? "Run again" : "Run the check"}</button>
       </div>
     </section>
   );

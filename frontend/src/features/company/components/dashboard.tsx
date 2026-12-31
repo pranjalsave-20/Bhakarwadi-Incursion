@@ -18,13 +18,13 @@ export function Dashboard() {
     <div className="page">
       <div className="page-head"><h1>Papers</h1><Link className="btn solid" href="/company/new">New paper</Link></div>
       <ErrorNote message={error} retry={reload} />
-      {org.status === "pending" && <p className="banner"><b>A reviewer is checking {org.name}.</b> You can draft papers now and publish once the check is done.</p>}
+      {org.status === "pending" && <p className="banner"><b>Verification pending.</b> Draft now, publish after the check.</p>}
       {org.status === "rejected" && <p className="banner"><b>{org.name} could not be verified.</b> {org.reason} <Link href="/settings">Update company details</Link></p>}
       {!data && !error && <Loading rows={6} />}
       {data && data.length === 0 && (
         <section className="sheet empty">
           <h2>Set your first paper</h2>
-          <p>Paste a job description. SkillProof removes college filters, builds a coding task and proves it works.</p>
+          <p>Paste a job description. We turn it into a fair coding test.</p>
           <Link className="btn solid" href="/company/new">New paper</Link>
         </section>
       )}
@@ -45,7 +45,7 @@ export function Dashboard() {
                     <th scope="row"><Link href={href(p)}>{p.title}</Link><small>{p.cities}</small></th>
                     <td><span className="tag" data-status={p.status}>{STATUS[p.status]}</span></td>
                     <td>{p.handed_in} of {p.booklets} handed in</td>
-                    <td>{p.status === "draft" ? "Prepare the paper" : p.status === "review_ready" ? "Check and publish" : p.status === "locked" ? "Ask for names" : p.to_mark ? `Mark ${p.to_mark}` : p.flags ? "Wait for the reviewer" : p.handed_in ? "Lock the shortlist" : "Wait for candidates"}</td>
+                    <td><Link className="next-link" href={p.status === "locked" || p.status === "published" ? `/company/${p.id}` : href(p)}>{p.status === "draft" ? "Prepare the paper" : p.status === "review_ready" ? "Check and publish" : p.status === "locked" ? "Ask for names" : p.to_mark ? `Mark ${p.to_mark}` : p.flags ? "Wait for the reviewer" : p.handed_in ? "Lock the shortlist" : "Wait for candidates"}</Link></td>
                     <td>{new Date(p.created_at).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}</td>
                   </tr>
                 ))}

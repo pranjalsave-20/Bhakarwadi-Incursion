@@ -2,11 +2,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Bubbles, CodeGrid, MarksTable } from "@/components/shared/booklet";
+import { Steps } from "@/components/ui/steps";
 import { ErrorNote } from "@/components/ui/state";
 import { call } from "@/lib/api-client";
 import { translate } from "@/lib/server-text";
 import { useLanguage } from "@/providers/language";
 import type { OwnBooklet } from "@/types/api";
+import { candidateSteps } from "./candidate-steps";
 
 export function Result({ b, update, reload }: { b: OwnBooklet; update: (b: OwnBooklet) => void; reload: () => void }) {
   const { t, lang } = useLanguage();
@@ -23,6 +25,7 @@ export function Result({ b, update, reload }: { b: OwnBooklet; update: (b: OwnBo
   return (
     <div className="page">
       <p><Link href="/student">{t("back")}</Link></p>
+      <Steps items={candidateSteps(t)} current={b.marks!.complete ? 4 : 3} label={t("steps")} />
       <ErrorNote message={error} />
       {d?.status === "requested" && (
         <section className="sheet ask">
@@ -71,7 +74,7 @@ export function Result({ b, update, reload }: { b: OwnBooklet; update: (b: OwnBo
               </li>
             ))}
           </ul>
-          <p className="facts">{t("practice_note")}</p>
+          
         </section>
       </div>
     </div>

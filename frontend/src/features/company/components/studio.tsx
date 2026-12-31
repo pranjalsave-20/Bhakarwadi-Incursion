@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { HoldButton } from "@/components/ui/hold-button";
 import { Struck } from "@/components/shared/struck";
+import { COMPANY_STEPS, Steps } from "@/components/ui/steps";
 import { ErrorNote } from "@/components/ui/state";
 import { call, stream } from "@/lib/api-client";
 import { useSession } from "@/providers/session";
@@ -55,15 +56,16 @@ export function Studio({ paperId }: { paperId?: string }) {
   return (
     <div className="page">
       <h1>{campaign ? campaign.title : "New paper"}</h1>
+      <Steps items={COMPANY_STEPS} current={campaign ? 1 : 0} label="Paper progress" />
       <ErrorNote message={error} retry={campaign && !busy ? () => prepare(campaign) : undefined} />
       {!campaign && !paperId && <Brief onSubmit={submit} busy={busy} />}
       {campaign && (
         <div className="studio">
           <section className="sheet">
-            <h2>The brief</h2>
+            <h2>Your brief, cleaned</h2>
             <Struck text={campaign.brief} strikes={paper?.strikes ?? []} />
             {paper && paper.strikes.length > 0 && <ul className="why">{paper.strikes.map((s) => <li key={s.start}><b>{s.text}</b>{s.why}.</li>)}</ul>}
-            {paper && paper.questions.length > 0 && <><h3>Questions for you</h3><ul className="plain">{paper.questions.map((q) => <li key={q}>{q}</li>)}</ul></>}
+            {paper && paper.questions.length > 0 && <><h3>Worth adding</h3><ul className="plain">{paper.questions.map((q) => <li key={q}>{q}</li>)}</ul></>}
           </section>
           <section>
             <ol className="line" aria-live="polite">
@@ -74,7 +76,7 @@ export function Studio({ paperId }: { paperId?: string }) {
                 </li>
               ))}
             </ol>
-            {!paper && !busy && <button className="btn solid" onClick={() => prepare(campaign)}>Prepare the paper</button>}
+            {!paper && !busy && <button className="btn solid" onClick={() => prepare(campaign)}>Prepare the test</button>}
           </section>
           {paper && <Approval campaign={campaign} paper={paper} onError={setError} />}
         </div>
@@ -88,19 +90,24 @@ function Brief({ onSubmit, busy }: { onSubmit: (e: FormEvent<HTMLFormElement>) =
   const sample = (text: string) => (me.demo ? text : "");
   return (
     <form className="sheet brief-form" onSubmit={onSubmit}>
-      <label className="wide">Role<input name="title" required minLength={3} defaultValue={sample("Java Developer, Payments")} /></label>
-      <label className="wide">Brief, in your own words<textarea name="brief" required minLength={20} maxLength={3000} rows={5} defaultValue={sample(SAMPLE)} /></label>
-      <label>Cities<input name="cities" required defaultValue={sample("Mumbai, Nagpur")} /></label>
-      <label>Work style<select name="mode" defaultValue="Hybrid"><option>On-site</option><option>Hybrid</option><option>Remote</option></select></label>
-      <label>Job type<select name="employment"><option>Full-time</option><option>Internship</option><option>Part-time</option><option>Contract</option></select></label>
-      <label>Who can apply<select name="eligibility"><option>Final-year students and graduates</option><option>Current students</option><option>Graduates only</option></select></label>
-      <label>Lowest pay, lakh a year<input name="salary_min" type="number" min={0} max={200} step={0.5} defaultValue={7} required /></label>
-      <label>Highest pay, lakh a year<input name="salary_max" type="number" min={0} max={200} step={0.5} defaultValue={10} required /></label>
-      <label>Openings<input name="openings" type="number" min={1} max={500} defaultValue={4} required /></label>
-      <label>Shortlist size<input name="shortlist_size" type="number" min={1} max={50} defaultValue={2} required /></label>
-      <label>Time allowed, minutes<input name="minutes" type="number" min={20} max={180} defaultValue={45} required /></label>
-      <label>AI tools<select name="ai_allowed"><option value="yes">Allowed</option><option value="no">Not allowed</option></select></label>
-      <button className="btn solid" disabled={busy}>Prepare the paper</button>
+      <label className="wide">Job title<input name="title" required minLength={3} maxLength={120} defaultValue={sample("Java Developer, Payments")} placeholder="Java Developer" /></label>
+      <label className="wide">What will they do?<textarea name="brief" required minLength={20} maxLength={3000} rows={4} defaultValue={sample(SAMPLE)} placeholder="Paste your job description" /></label>
+      <label>City<input name="cities" required maxLength={120} defaultValue={sample("Mumbai, Nagpur")} placeholder="Pune" /></label>
+      <label>Test length, minutes<input name="minutes" type="number" min={20} max={180} defaultValue={45} required /></label>
+      <details className="wide more">
+        <summary>More options</summary>
+        <div>
+          <label>Work style<select name="mode" defaultValue="Hybrid"><option>On-site</option><option>Hybrid</option><option>Remote</option></select></label>
+          <label>Job type<select name="employment"><option>Full-time</option><option>Internship</option><option>Part-time</option><option>Contract</option></select></label>
+          <label>Who can apply<select name="eligibility"><option>Final-year students and graduates</option><option>Current students</option><option>Graduates only</option></select></label>
+          <label>AI tools<select name="ai_allowed"><option value="yes">Allowed</option><option value="no">Not allowed</option></select></label>
+          <label>Pay from, lakh a year<input name="salary_min" type="number" min={0} max={200} step={0.5} defaultValue={7} required /></label>
+          <label>Pay up to, lakh a year<input name="salary_max" type="number" min={0} max={200} step={0.5} defaultValue={10} required /></label>
+          <label>Openings<input name="openings" type="number" min={1} max={500} defaultValue={4} required /></label>
+          <label>Shortlist size<input name="shortlist_size" type="number" min={1} max={50} defaultValue={2} required /></label>
+        </div>
+      </details>
+      <button className="btn solid big" disabled={busy}>{busy ? "Preparing" : "Prepare the test"}</button>
     </form>
   );
 }
@@ -124,13 +131,13 @@ function Approval({ campaign, paper, onError }: { campaign: Campaign; paper: Pap
   return (
     <>
       <section className="sheet">
-        <h2>Proof that the task works</h2>
+        <h2>Task check</h2>
         <ul className="proof">{paper.validation.map((v) => <li key={v.name} data-ok={v.ok}><i className="bubble" data-on={v.ok} aria-hidden /><span>{v.name}</span><em>{v.passed} of {v.count} tests</em></li>)}</ul>
         {paper.valid && <ul className="sections">{paper.sections.map((s) => <li key={s.name} style={{ flexGrow: s.minutes }}><b>{s.minutes} min</b>{s.name}</li>)}</ul>}
-        {paper.uncovered.length > 0 && <p className="gap">This paper does not test {paper.uncovered.join(" or ")}. Do not judge candidates on it.</p>}
+        {paper.uncovered.length > 0 && <p className="gap">Not tested: {paper.uncovered.join(", ")}.</p>}
       </section>
       <section className="sheet">
-        <h2>Marking scheme</h2>
+        <h2>Marks</h2>
         <div className="rubric">
           {Object.keys(names).map((k) => (
             <label key={k}>{names[k]}<input type="number" min={0} max={100} value={rubric[k]} onChange={(e) => setRubric({ ...rubric, [k]: Math.round(Number(e.target.value)) })} /></label>
@@ -138,9 +145,9 @@ function Approval({ campaign, paper, onError }: { campaign: Campaign; paper: Pap
           <p data-bad={total !== 100}>Total {total} of 100</p>
         </div>
         {me.demo && <label className="tick"><input type="checkbox" checked={cohort} onChange={(e) => setCohort(e.target.checked)} /> Add three invented candidates</label>}
-        {!verified && <p className="gap">A reviewer must verify {campaign.company} before you can publish. Your draft is saved.</p>}
+        {!verified && <p className="gap">Draft saved. You can publish once a reviewer verifies {campaign.company}.</p>}
         <HoldButton onHold={publish} disabled={busy || !verified || total !== 100 || !paper.valid}>{busy ? "Publishing" : "Hold to publish"}</HoldButton>
-        <p className="facts">Publishing freezes the task and the marking scheme. Nobody can change them after a candidate starts.</p>
+        <p className="facts">Task and marks freeze once published.</p>
       </section>
     </>
   );

@@ -2,11 +2,13 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { TestList } from "@/components/shared/booklet";
+import { Steps } from "@/components/ui/steps";
 import { ErrorNote } from "@/components/ui/state";
 import { ApiError, call } from "@/lib/api-client";
 import { translate } from "@/lib/server-text";
 import { useLanguage } from "@/providers/language";
 import type { OwnBooklet, RunResult, TaskText } from "@/types/api";
+import { candidateSteps } from "./candidate-steps";
 import { useCountdown } from "../hooks/use-countdown";
 
 const CodeEditor = dynamic(() => import("./code-editor"), { ssr: false, loading: () => <div className="editor-wait" /> });
@@ -71,6 +73,7 @@ export function Workspace({ b, text, log, signature, update }: Props) {
     <div className="exam">
       <div className="exam-bar">
         <b className="exam-code">{b.alias}</b>
+        <Steps small items={candidateSteps(t)} current={change ? 2 : 1} label={t("steps")} />
         <span className="clock" role="timer" data-over={over}>{label}</span>
         <span className="sync" data-state={sync} aria-live="polite">{t(sync)}</span>
         <button className="link" onClick={() => setPlain(!plain)}>{t(plain ? "rich" : "plain")}</button>
@@ -79,8 +82,8 @@ export function Workspace({ b, text, log, signature, update }: Props) {
         <h1>{change ? text.change_title : text.title}</h1>
         <p>{change ? text.change : text.story}</p>
         {change && <><h2>{t("add_method")}</h2><pre className="sig">{signature}</pre></>}
-        {!change && <><h2>{t("log")}</h2><pre className="log">{log}</pre></>}
-        <details open={!change}><summary>{t("rules")}</summary><ol>{text.rules.map((r) => <li key={r}>{r}</li>)}</ol></details>
+        {!change && <details className="fold" open><summary>{t("log")}</summary><pre className="log">{log}</pre></details>}
+        <details className="fold"><summary>{t("rules")}</summary><ol>{text.rules.map((r) => <li key={r}>{r}</li>)}</ol></details>
       </section>
       <section className="exam-work" aria-label={t("your_code")}>
         <p className="file">Checkout.java</p>

@@ -25,11 +25,11 @@ export function RankShift({ comparison: c }: { comparison: NonNullable<Shortlist
         <div><h3>Order by work</h3><ol>{work.map((r) => <li key={r.alias} data-tone={tone(r.alias)}><em>{r.work}</em><b>{r.alias}</b></li>)}</ol></div>
       </div>
       <dl className="shift-sum">
-        <div><dt>Average work marks, résumé shortlist</dt><dd>{c.resume_mean}</dd></div>
-        <div><dt>Average work marks, blind shortlist</dt><dd>{c.blind_mean}</dd></div>
-        <div><dt>Shortlist places that changed</dt><dd>{c.entered.length} of {size}</dd></div>
+        <div><dt>Résumé pick, average marks</dt><dd>{c.resume_mean}</dd></div>
+        <div><dt>Blind pick, average marks</dt><dd>{c.blind_mean}</dd></div>
+        <div><dt>Places changed</dt><dd>{c.entered.length} of {size}</dd></div>
       </dl>
-      <p className="facts">The résumé score is a simple made-up filter: 60 points for college type and 40 for CGPA. With a few invented people, this shows how the method works. It does not prove a real hiring gain.</p>
+      <p className="facts">Résumé score: 60 for college, 40 for CGPA. Sample data only.</p>
     </section>
   );
 }

@@ -13,7 +13,7 @@ export function MarkingDesk({ paperId, alias, locked, onMarked }: { paperId: str
   const path = `/company/papers/${paperId}/booklets/${alias}`;
   const { data: b, error, reload, setData } = useLoad(() => call<Booklet>(path), path);
   if (!b) return error ? <ErrorNote message={error} retry={reload} /> : <Loading rows={10} />;
-  if (b.stage !== "handed_in") return <p className="sheet">{alias} is still writing. The booklet opens when it is handed in.</p>;
+  if (b.stage !== "handed_in") return <p className="sheet">{alias} is still writing.</p>;
   const human = b.marks!.rows.filter((r) => r.by === "examiner");
   const saved = (next: Booklet) => { setData(next); onMarked(); };
   return (
@@ -25,13 +25,13 @@ export function MarkingDesk({ paperId, alias, locked, onMarked }: { paperId: str
       </section>
       <div className="desk-side">
         <section>
-          <h2>Your marks</h2>
+          <h2>{human.every((r) => r.value !== null) ? "Your marks" : "Give your marks"}</h2>
           {human.map((r) => <MarkForm key={r.key} row={r} path={path} locked={locked} onSaved={saved}>{r.key === "explanation" && <blockquote>{b.explanation || "The candidate left this blank."}</blockquote>}</MarkForm>)}
         </section>
-        {b.follow_up && <section><h2>Ask in the interview</h2><ul className="plain">{b.follow_up.questions.map((q) => <li key={q}>{q}</li>)}</ul></section>}
+        {b.follow_up && <section><h2>Interview questions</h2><ul className="plain">{b.follow_up.questions.map((q) => <li key={q}>{q}</li>)}</ul></section>}
       </div>
-      <section className="wide"><h2>How the code was written</h2><Replay points={b.timeline} /></section>
-      <section className="wide"><h2>Every test</h2><TestList tests={b.tests} /></section>
+      <details className="wide fold big"><summary>Replay how the code was written</summary><Replay points={b.timeline} /></details>
+      <details className="wide fold big"><summary>All {b.tests.length} tests: {b.tests.filter((x) => x.status === "pass").length} passed</summary><TestList tests={b.tests} /></details>
     </div>
   );
 }
@@ -57,7 +57,7 @@ function Counterfoil({ path }: { path: string }) {
   return (
     <motion.div className="foil" key={tries} animate={tries && !still ? { x: [0, -6, 5, -3, 0] } : undefined} transition={{ duration: 0.3 }}>
       <LockSimple size={22} weight="fill" aria-hidden />
-      <p aria-live="polite">{refusal || "Name slip sealed in the vault"}</p>
+      <p aria-live="polite">{refusal || "Name sealed"}</p>
       <button className="btn" onClick={ask}>Open the slip</button>
     </motion.div>
   );
@@ -78,14 +78,14 @@ function MarkForm({ row, path, locked, onSaved, children }: { row: MarkRow; path
     <div className="mark-form">
       <h3>{row.label}</h3>
       {children}
-      {row.checks && row.checks.length > 0 && <ul className="checks">{row.checks.map((c) => <li key={c.text} data-ok={c.ok}>{c.text}</li>)}</ul>}
+      {row.checks && row.checks.length > 0 && <details className="fold"><summary>Automatic checks: {row.checks.filter((c) => c.ok).length} of {row.checks.length} pass</summary><ul className="checks">{row.checks.map((c) => <li key={c.text} data-ok={c.ok}>{c.text}</li>)}</ul></details>}
       {!editing ? (
         <p className="ink given"><b>{row.value}/{row.max}</b> {row.reason} {!locked && <button className="link" onClick={() => setEditing(true)}>Change</button>}</p>
       ) : (
         <form onSubmit={submit}>
           <label>Marks out of {row.max}<input name="value" type="number" min={0} max={row.max} step={0.5} required defaultValue={row.value ?? (row.proposed != null ? Math.round(row.proposed * 2) / 2 : undefined)} /></label>
-          <label>Reason<input name="reason" required minLength={5} maxLength={500} defaultValue={row.reason} /></label>
-          <button className="btn solid">Confirm</button>
+          <label>Why<input name="reason" required minLength={5} maxLength={500} defaultValue={row.reason} placeholder="One line" /></label>
+          <button className="btn solid">Save</button>
         </form>
       )}
       <ErrorNote message={error} />

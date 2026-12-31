@@ -4,11 +4,11 @@ import { useRef } from "react";
 import { CodeGrid } from "@/components/shared/booklet";
 
 const STEPS = [
-  ["Set the paper", "The company writes a brief. College and CGPA filters are struck out, and test programs prove the task is fair."],
-  ["Sit the paper", "The candidate repairs a broken service in real Java, in English, Hindi or Marathi. No camera."],
-  ["Tear off the name", "The slip goes to a separate vault. Tests mark the code, and an examiner marks the rest by booklet code."],
-  ["Swap the names", "A reviewer puts other names on the same work. If a mark moves, the shortlist cannot be locked."],
-  ["Open the slip", "Marks lock first. Then the candidate decides whether the company may see a name."],
+  ["Set the paper", "College and CGPA filters are struck out of the job brief."],
+  ["Sit the paper", "The candidate fixes real Java code. Hindi and Marathi too."],
+  ["Tear off the name", "The name goes to a vault. Marking sees only a code."],
+  ["Swap the names", "Other names on the same work. Marks must not move."],
+  ["Open the slip", "Marks lock first. Then the candidate chooses to share."],
 ];
 const N = STEPS.length;
 const NAMES = ["Kabir, well-known institute", "Rukmini, unranked college", "Joel, no degree yet"];

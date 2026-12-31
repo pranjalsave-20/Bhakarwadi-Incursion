@@ -25,7 +25,7 @@ export function BriefCheck() {
     <section id="check" className="band check">
       <div>
         <h2>Is your job ad testing skill?</h2>
-        <p>Paste one. We cross out the filters that say nothing about the work. Nothing is stored.</p>
+        <p>Paste one. We cross out filters that say nothing about skill.</p>
       </div>
       <form className="sheet" onSubmit={submit}>
         <label>Job ad<textarea rows={5} maxLength={3000} required value={text} onChange={(e) => setText(e.target.value)} /></label>

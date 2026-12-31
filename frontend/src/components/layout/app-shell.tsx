@@ -12,6 +12,7 @@ import { useLanguage } from "@/providers/language";
 import { SessionContext } from "@/providers/session";
 import type { Me, Role } from "@/types/api";
 import { Brand } from "./brand";
+import { DemoSwitch } from "./demo-switch";
 import { LanguageSelect } from "./language-select";
 
 const COMPANY: [string, string, Icon][] = [["/company", "Papers", Files], ["/company/new", "New paper", PlusSquare], ["/team", "Team", UsersThree], ["/settings", "Settings", GearSix]];
@@ -47,17 +48,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     rememberHome(null);
     switchTo("/login");
   };
-  const student: [string, string, Icon][] = [["/student", t("papers"), Files], ["/student/profile", t("profile"), IdentificationCard], ["/settings", t("settings"), GearSix]];
+  const student: [string, string, Icon][] = [["/student", t("home"), Files], ["/student/profile", t("profile"), IdentificationCard], ["/settings", t("settings"), GearSix]];
   const nav = { student, company: COMPANY, admin: ADMIN }[me.role];
   const active = nav.map(([href]) => href).filter((h) => path === h || path.startsWith(`${h}/`)).sort((a, b) => b.length - a.length)[0];
   const area = path.split("/")[1] as Role;
   const wrongArea = area in HOME && area !== me.role;
-  // While sitting a paper the menu steps aside, so the code gets the full width.
-  const focus = /^\/student\/(?!profile)/.test(path);
 
   return (
     <SessionContext.Provider value={{ me, setMe }}>
-      <div className="shell" lang={spoken} data-focus={focus}>
+      <div className="shell" lang={spoken}>
         <header className="bar">
           <Brand />
           {me.org && <div className="bar-org"><b>{me.org.name}</b><span data-status={me.org.status}>{ORG_STATUS[me.org.status]}</span></div>}
@@ -66,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
           <div className="bar-user">
             {me.role === "student" && <LanguageSelect />}
-            <p><b>{me.name}</b>{me.demo ? <Link href="/login#samples">{t("switch")}</Link> : <span>{me.email}</span>}</p>
+            {me.demo ? <DemoSwitch me={me} /> : <p><b>{me.name}</b><span>{me.email}</span></p>}
             <button className="link" onClick={signOut}><SignOut size={19} aria-hidden /><span>{t("sign_out")}</span></button>
           </div>
         </header>

@@ -12,7 +12,7 @@ export default function Home() {
       <section className="hero">
         <div className="hero-copy">
           <h1><span>Mark the work.</span> <span>Tear off the name.</span></h1>
-          <p>Two people want one Java job. This is all a résumé filter sees. Who gets the interview?</p>
+          <p>Two people, one Java job. Who would you interview?</p>
         </div>
         <PickOne />
       </section>
@@ -22,9 +22,9 @@ export default function Home() {
       <section className="band doors">
         <h2>Three desks, one booklet</h2>
         <div>
-          <article><h3>Companies</h3><p>Set a paper, mark booklets by code, lock a shortlist and invite your team to help.</p></article>
-          <article><h3>Candidates</h3><p>Fix real code, see which tests passed, and decide who may read your name.</p></article>
-          <article><h3>Reviewers</h3><p>Verify companies, settle flags, test for bias and read the full log.</p></article>
+          <article><h3>Companies</h3><p>Post a task. Mark by code. Shortlist on work.</p></article>
+          <article><h3>Candidates</h3><p>Fix real code. See what you proved.</p></article>
+          <article><h3>Reviewers</h3><p>Check companies. Settle flags. Test for bias.</p></article>
         </div>
       </section>
       <section className="closing">

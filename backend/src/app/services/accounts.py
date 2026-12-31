@@ -99,7 +99,8 @@ def current(token: str) -> dict:
 
 def view(user: dict) -> dict:
     org = repo.org(user["org_id"]) if user["org_id"] else None
-    return {k: user[k] for k in ("id", "role", "name", "email")} | {"org": org, "demo": user["id"].startswith("demo-")}
+    key = next((k for k, d in DEMO.items() if d["uid"] == user["id"]), None)
+    return {k: user[k] for k in ("id", "role", "name", "email")} | {"org": org, "demo": key is not None, "demo_key": key}
 
 
 def change_password(user: dict, token: str, old: str, new: str) -> None:

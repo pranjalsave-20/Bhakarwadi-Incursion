@@ -105,7 +105,7 @@ def test_new_paper_strikes_pedigree_and_validates(as_role):
 
 
 def test_candidates_read_a_clean_brief(client):
-    brief = client.get("/api/v1/papers").json()[0]["brief"]
+    brief = next(p for p in client.get("/api/v1/papers").json() if p["id"] == "java-backend")["brief"]
     assert brief == ("We need a Java backend developer who can debug production incidents and fix our REST APIs under real traffic. "
                      "You will own payments, write tests and work with SQL.")
 

@@ -51,7 +51,7 @@ export function PickOne() {
             <Link className="btn solid" href="/signup">Create account</Link>
             <button className="link" onClick={() => setPicked(null)}>Put the slips back</button>
           </>
-        ) : <p>Invented people. The code and test results come from this prototype.</p>}
+        ) : <p>Invented people, real test results.</p>}
       </div>
     </div>
   );

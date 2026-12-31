@@ -2,10 +2,12 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { Steps } from "@/components/ui/steps";
 import { ErrorNote } from "@/components/ui/state";
 import { call } from "@/lib/api-client";
 import { useLanguage } from "@/providers/language";
 import type { OwnBooklet, Profile } from "@/types/api";
+import { candidateSteps } from "./candidate-steps";
 import { IdentityFields, readIdentity } from "./identity-fields";
 
 /** The identity form is the counterfoil. Submitting tears it off for good. */
@@ -34,6 +36,7 @@ export function NameSlip({ paperId, profile }: { paperId: string; profile: Profi
       animate={torn && !still ? { rotate: 9, y: 220, opacity: 0 } : { rotate: 0, y: 0, opacity: 1 }}
       transition={{ duration: 0.7, ease: [0.5, 0, 0.75, 0.4] }}
     >
+      <Steps small items={candidateSteps(t)} current={0} label={t("steps")} />
       <h3>{t("slip_title")}</h3>
       <p>{t("slip_note")}</p>
       <IdentityFields p={profile} />
